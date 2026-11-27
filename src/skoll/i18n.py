@@ -1,44 +1,42 @@
+import json
 import typing as t
-from json import load
-from skoll.domain import Locale
 
-__all__ = ["I18n"]
+from pathlib import Path
 
 
 class I18n:
+    """
+    Translations loaded lazily from `<base_path>/<locale>.json` (`en-US` -> `en_us.json`), with `<<var>>`
+    placeholders. Missing locales fall back to `fallback`; missing keys return a visible marker.
+    """
 
-    base_path: str
-    fallback: Locale
-    translations: dict[str, dict[str, str]]
+    fallback: str
+    base_path: Path
 
-    def __init__(self, base_path: str, fallback: Locale | None = None):
+    def __init__(self, base_path: str | Path, fallback: str = "en-US") -> None:
+        self.fallback = fallback
+        self.base_path = Path(base_path)
+        self._cache: dict[str, dict[str, str]] = {}
 
-        self.translations = {}
-        self.base_path = base_path
-        self.fallback = fallback or Locale(value="en-US")
-
-    def translate(self, key: str, locale: Locale, vars: dict[str, t.Any] | None = None) -> str:
-        vars = vars or {}
-        if locale.value not in self.translations:
-            self.translations[locale.value] = self._get_translations(locale)
-
-        text = self.translations[locale.value].get(key, f"Translation of <<{key}>> not found for <<{locale.value}>>")
-        for k, v in vars.items():
-            text = text.replace(f"<<{k}>>", str(v))
+    def translate(self, key: str, locale: str | None = None, vars: dict[str, t.Any] | None = None) -> str:
+        locale = locale or self.fallback
+        text = self._translations(locale).get(key)
+        if text is None and locale != self.fallback:
+            text = self._translations(self.fallback).get(key)
+        if text is None:
+            return f"<<{key}>> [{locale}]"
+        for name, value in (vars or {}).items():
+            text = text.replace(f"<<{name}>>", str(value))
         return text
 
-    def _get_translations(self, locale: Locale) -> dict[str, str]:
-        translations = self._load_translations(locale)
-        if translations is not None:
-            return translations
-        if locale.value == self.fallback.value:
-            return {}
-        return self._load_translations(self.fallback) or {}
+    def _translations(self, locale: str) -> dict[str, str]:
+        if locale not in self._cache:
+            path = self.base_path / f"{locale.lower().replace('-', '_')}.json"
+            try:
+                self._cache[locale] = json.loads(path.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                self._cache[locale] = {}
+        return self._cache[locale]
 
-    def _load_translations(self, locale: Locale) -> dict[str, str] | None:
-        name = f"{locale.value.lower().replace('-', '_')}.json"
-        try:
-            with open(f"{self.base_path}/{name}", "r", encoding="utf-8") as f:
-                return load(f)
-        except FileNotFoundError:
-            return None
+
+__all__ = ["I18n"]

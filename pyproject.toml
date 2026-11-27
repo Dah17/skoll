@@ -1,24 +1,27 @@
 [project]
 name = "skoll"
 dynamic = ["version"]
-description = "A small Python toolkit for domain-driven, message-based backends (Result type, value objects, asyncpg repositories, NATS mediator, async DI)"
+description = "A small Python toolkit for domain-driven, message-based backends: validated objects, Result type, NATS services, asyncpg repositories, JetStream KV and async DI"
 readme = "README.md"
 authors = [
     { name = "Monzon Diarra", email = "diarramonzon4@gmail.com" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["ddd", "nats", "jetstream", "asyncpg", "postgresql", "result", "value-objects"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Framework :: AsyncIO",
+    "Typing :: Typed",
+]
 dependencies = [
-    "aiosmtplib>=5.1.0",
     "asyncpg>=0.31.0",
     "attrs>=25.4.0",
-    "certifi>=2026.1.4",
-    "cryptography>=48.0.0",
     "nats-py[nkeys]>=2.13.1",
     "ulid>=1.1",
 ]
-
-[project.scripts]
-skoll = "skoll:main"
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
@@ -35,3 +38,17 @@ reportUnusedCallResult = false
 reportUnknownMemberType = false
 typeCheckingMode = "recommended"
 reportUnknownVariableType = false
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120

@@ -1,0 +1,26 @@
+import typing as t
+
+from skoll.core import AggregateRoot, Object
+
+
+class Repository[T: AggregateRoot[t.Any]](t.Protocol):
+    """The minimum a repository offers. `PostgresRepo` implements it; fakes for tests are easy to write."""
+
+    async def get(self, id: t.Any) -> T | None: ...
+    async def save(self, *items: T) -> None: ...
+    async def delete(self, id: t.Any) -> bool: ...
+
+
+class KVStore(t.Protocol):
+    """What application code needs from a key-value store. `NatsKV` implements it."""
+
+    @t.overload
+    async def get(self, key: str) -> t.Any: ...
+    @t.overload
+    async def get[T: Object](self, key: str, cls: type[T]) -> T | None: ...
+    async def put(self, key: str, value: t.Any, *, ttl: float | None = None) -> int: ...
+    async def delete(self, key: str) -> None: ...
+    async def keys(self, *filters: str) -> list[str]: ...
+
+
+__all__ = ["KVStore", "Repository"]
